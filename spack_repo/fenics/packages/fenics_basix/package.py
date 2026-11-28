@@ -60,13 +60,17 @@ class FenicsBasix(CMakePackage):
             "-DLAPACK_LIBRARIES=" + self.spec["lapack"].libs.joined(";"),
         ]
 
-    def installed_cmake_args(self, build_dir):
+    def installed_cmake_args(self, build_dir, spec_flags=False):
         """Preserve build settings when compiling against the installed library.
 
         Two of std_args' defaults are replaced: its CMAKE_PREFIX_PATH lacks
         the prefix the tests link against, and its CMAKE_INSTALL_PREFIX aims
         at the package under test, which a throwaway build must never write
         into.
+
+        During a build, Spack sets cmake_flag_args and its compiler wrappers
+        inject the remaining flags. A stand-alone test has neither, so with
+        spec_flags=True the spec's flags are passed explicitly instead.
         """
         generator = "Ninja" if self.spec.satisfies("generator=ninja") else "Unix Makefiles"
         replaced = {
@@ -78,9 +82,28 @@ class FenicsBasix(CMakePackage):
             for arg in CMakeBuilder.std_args(self, generator=generator)
             if not arg.startswith(tuple(f"-D{name}:" for name in replaced))
         ]
-        args.extend(getattr(self, "cmake_flag_args", []))
+        if spec_flags:
+            args.extend(self._spec_flag_args())
+        else:
+            args.extend(getattr(self, "cmake_flag_args", []))
         args.extend(self.define(name, value) for name, value in replaced.items())
         return args
+
+    def _spec_flag_args(self):
+        """CMake arguments for the spec's compiler flags, outside a build.
+
+        Each flag goes through flag_handler, as in a build, and all three of
+        its outputs are kept: with the real compilers there is no wrapper to
+        inject flags or environment for CMake to read. Only flags on the spec
+        are forwarded, not any a compiler configuration adds. Fortran
+        arguments are dropped: the consumer builds enable only C and C++.
+        """
+        flags = {}
+        for name in self.spec.compiler_flags.valid_compiler_flags():
+            handled = self.flag_handler(name, list(self.spec.compiler_flags.get(name, [])))
+            flags[name] = [flag for part in handled if part for flag in part]
+        self.flags_to_build_system_args(flags)
+        return [arg for arg in self.cmake_flag_args if not arg.startswith("-DCMAKE_Fortran_")]
 
     @run_after("install")
     @on_package_attributes(run_tests=True)
@@ -113,14 +136,7 @@ class FenicsBasix(CMakePackage):
             self.test_suite.current_test_cache_dir, "demo", "cpp", "demo_create_and_tabulate"
         )
         build_dir = join_path(self.test_suite.test_dir_for_spec(self.spec), "demo-build")
-        # Test contexts do not initialize cmake_flag_args. Pass the spec's
-        # flags explicitly so ABI settings also reach the consumer build.
-        flags = {
-            name: self.spec.compiler_flags.get(name, [])
-            for name in self.spec.compiler_flags.valid_compiler_flags()
-        }
-        self.flags_to_build_system_args(flags)
-        args = self.installed_cmake_args(build_dir)
+        args = self.installed_cmake_args(build_dir, spec_flags=True)
         # Spack leaves CXX unset in test contexts; select the spec's compiler.
         args.append(self.define("CMAKE_CXX_COMPILER", self.spec["cxx"].package.cxx))
         with test_part(self, "test_create_and_tabulate_build", purpose="build the demo"):
