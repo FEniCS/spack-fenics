@@ -27,6 +27,10 @@ class FenicsUfcx(CMakePackage):
         version("0.8.0", sha256="8a854782dbd119ec1c23c4522a2134d5281e7f1bd2f37d64489f75da055282e3")
 
     depends_on("cmake@3.19:", type="build")
-    depends_on("c", type="build", when="^cmake@:4.4")
+    # cmake/CMakeLists.txt declares LANGUAGES C, so CMake needs a C compiler
+    # whatever its version. CMake 4.5 only fixes LANGUAGES NONE projects
+    # (https://gitlab.kitware.com/cmake/cmake/-/issues/23461); dropping this
+    # needs FFCx to switch ufcx to LANGUAGES NONE. See #5.
+    depends_on("c", type="build")
 
     root_cmakelists_dir = "cmake"
