@@ -54,7 +54,7 @@ class FenicsDolfinx(CMakePackage):
     depends_on("c", type="build")  # HDF5 dependency requires C in CMake config
     depends_on("cxx", type="build")
 
-    conflicts("%gcc@:12", when="@0.10:")
+    conflicts("%gcc@:12", when="@0.10:", msg="fenics-dolfinx@0.10: requires GCC 13 or newer")
 
     # Graph partitioner dependencies
     depends_on("kahip@3.12:", when="partitioners=kahip")
@@ -87,9 +87,8 @@ class FenicsDolfinx(CMakePackage):
     depends_on("spdlog", when="@0.9:")
 
     depends_on("petsc+mpi+shared", when="+petsc")
-    with when("+slepc"):
-        depends_on("petsc+mpi+shared")
-        depends_on("slepc")
+    # +slepc requires +petsc (see the conflict above), which brings in PETSc.
+    depends_on("slepc", when="+slepc")
 
     depends_on("adios2@2.8.1:", when="@0.9: +adios2")
     depends_on("adios2@:2.10", when="@:0.9 +adios2")

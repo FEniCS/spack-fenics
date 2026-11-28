@@ -31,11 +31,8 @@ class PyFenicsFfcx(PythonPackage):
     depends_on("python@3.11:", when="@0.11:", type=("build", "run"))
     depends_on("python@3.10:", when="@0.10:", type=("build", "run"))
     depends_on("python@3.9:", when="@0.8:", type=("build", "run"))
-    depends_on("python@3.8:", when="@:0.7", type=("build", "run"))
     depends_on("py-setuptools@77:", when="@0.11:", type="build")
-    depends_on("py-setuptools@62:", when="@0.7:", type="build")
-    # Runtime dependency on pkg_resources from setuptools at 0.6.0
-    depends_on("py-setuptools@58:", when="@:0.6", type=("build", "run"))
+    depends_on("py-setuptools@62:", type="build")
 
     # CFFI is required at runtime for JIT support
     depends_on("py-cffi", type=("build", "run"))
