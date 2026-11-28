@@ -153,11 +153,11 @@ answer in place of the installed package. Two of those defaults are replaced
 tests link against, and the standard `CMAKE_INSTALL_PREFIX` points at the
 package under test, which a throwaway build must never write into.
 
-A spec's `cflags` and `cxxflags` reach the install-time checks but not the
-stand-alone demos: Spack populates them from the build environment, which a
-test context does not set up. The demos name the spec's compiler explicitly
-and use it directly rather than through Spack's wrapper, which is what an
-ordinary consumer of the installed CMake package would do.
+The stand-alone C++ demos build with the spec's compilers directly, as an
+ordinary consumer of the installed CMake package would. The recipes pass flags
+recorded on the spec, such as `cxxflags=-march=native`, explicitly through CMake.
+Spack's compiler wrappers inject additional flags during installation, including
+the optimization flags derived from the spec's `target`.
 
 Stand-alone tests reuse files from the matching upstream release. The recipes
 save these files during installation with `cache_extra_test_sources`, so the
