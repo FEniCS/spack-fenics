@@ -134,9 +134,8 @@ class FenicsDolfinx(CMakePackage):
         at the package under test, which a throwaway build must never write
         into.
 
-        During a build, Spack sets cmake_flag_args and its compiler wrappers
-        inject the remaining flags. A stand-alone test has neither, so with
-        spec_flags=True the spec's flags are passed explicitly instead.
+        spec_flags=True passes the spec's flags for a build with the real
+        compilers, which do not see the flags Spack's wrappers inject.
         """
         generator = "Ninja" if self.spec.satisfies("generator=ninja") else "Unix Makefiles"
         replaced = {
@@ -156,13 +155,11 @@ class FenicsDolfinx(CMakePackage):
         return args
 
     def _spec_flag_args(self):
-        """CMake arguments for the spec's compiler flags, outside a build.
+        """The spec's flags as CMake arguments, after flag_handler.
 
-        Each flag goes through flag_handler, as in a build, and all three of
-        its outputs are kept: with the real compilers there is no wrapper to
-        inject flags or environment for CMake to read. Only flags on the spec
-        are forwarded, not any a compiler configuration adds. Fortran
-        arguments are dropped: the consumer builds enable only C and C++.
+        All three handler outputs are kept, since no wrapper injects them.
+        Only flags on the spec are forwarded. Fortran arguments are dropped:
+        the demos enable only C and C++.
         """
         flags = {}
         for name in self.spec.compiler_flags.valid_compiler_flags():
