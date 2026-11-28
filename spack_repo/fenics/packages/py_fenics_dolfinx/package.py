@@ -103,22 +103,13 @@ class PyFenicsDolfinx(PythonPackage):
     depends_on("py-cffi", type=("build", "run"))
 
     depends_on("py-nanobind@2.9.2:", when="@main", type="build")
-    depends_on("py-nanobind@2.5:", when="@0.10:", type="build")
-    # 2.2, not 2: 2.0.0 and 2.1.0 build, then fail all 119 interpolation
-    # tests with "incompatible function arguments". 2.2.0 is the oldest
-    # that passes (there is no 2.3.0).
-    depends_on("py-nanobind@2.2:", when="@0.9:", type="build")
+    depends_on("py-nanobind@2.5:2.13", when="@0.10:0.11", type="build")
+    depends_on("py-nanobind@2.2:2.13", when="@0.9", type="build")
     depends_on("py-nanobind@1.8:1.9", when="@0.8", type="build")
-    # nanobind 2.14 tightened argument conversion, so every form built by
-    # 0.9-0.11 raises the same "incompatible function arguments" error.
-    # They are clean on 2.13.0. Released versions only: main is adapted
-    # and passes on 2.15.0.
-    depends_on("py-nanobind@:2.13", when="@0.9:0.11", type="build")
-    # +pyproject removed in py-scikit-build-core version 1
     depends_on("py-scikit-build-core@1:", when="@main", type="build")
     depends_on("py-scikit-build-core@0.11: +pyproject", when="@0.11", type="build")
-    depends_on("py-scikit-build-core@0.10: +pyproject", when="@0.9:0.11", type="build")
-    depends_on("py-scikit-build-core@0.5: +pyproject", when="@0.8:0.9", type="build")
+    depends_on("py-scikit-build-core@0.10: +pyproject", when="@0.9:0.10", type="build")
+    depends_on("py-scikit-build-core@0.5: +pyproject", when="@0.8", type="build")
 
     depends_on("py-pytest", type="test")
     # Older releases define both pytest TOML tables, which pytest 9 rejects.
