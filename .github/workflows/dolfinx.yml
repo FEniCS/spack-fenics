@@ -29,6 +29,16 @@ jobs:
         # KaHIP is disabled: its upstream argtable dependency lacks <ctype.h>
         # and fails to build with GCC 15. Re-enable once argtable is fixed.
         spec: ["build_type=Developer %%c,cxx=clang@21 ^mpich", "build_type=Developer partitioners=parmetis,scotch +petsc +slepc +adios2 %%gcc@15 ^openmpi"]
+        # Build the demo with nvcc as a CUDA consumer would (no GPU on the
+        # runners, so host code only). Stand-alone tests only: the unit
+        # suite is the same as in the GCC jobs above.
+        include:
+          - version: "main"
+            spec: "+nvcc-test %%gcc@15 ^mpich ^cuda@13.5"
+            test-mode: dependencies
+          - version: "0.11"
+            spec: "+nvcc-test %%gcc@15 ^mpich ^cuda@13.5"
+            test-mode: dependencies
 
     steps:
       - uses: actions/checkout@v7
@@ -39,7 +49,7 @@ jobs:
           registry-token: ${{ secrets.GITHUB_TOKEN }}
           spec: fenics-dolfinx@${{ matrix.version }} ${{ matrix.spec }}
           # The 0.8 full suites remain excluded; standalone demos still run.
-          test-mode: ${{ matrix.version == '0.8' && 'dependencies' || 'root' }}
+          test-mode: ${{ matrix.test-mode || (matrix.version == '0.8' && 'dependencies' || 'root') }}
 
   py-fenics-dolfinx:
     runs-on: ubuntu-26.04

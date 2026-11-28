@@ -67,6 +67,16 @@ class FenicsDolfinx(CMakePackage):
     variant("adios2", default=False, description="ADIOS2 support")
     variant("petsc", default=False, description="PETSc support")
     variant("superlu-dist", default=False, description="SuperLU_DIST support", when="@0.11:")
+    # Test-only: the library is built as usual. The variant adds a CUDA
+    # test dependency so the stand-alone test can also build the demo with
+    # nvcc, as a CUDA application including the DOLFINx headers would.
+    variant(
+        "nvcc-test",
+        default=False,
+        description="Stand-alone test also builds the demo as CUDA with nvcc",
+    )
+    # 12: first CUDA release with C++20 in nvcc.
+    depends_on("cuda@12:", type="test", when="+nvcc-test")
 
     conflicts("~petsc", when="+slepc", msg="+slepc requires +petsc")
 
@@ -193,12 +203,8 @@ class FenicsDolfinx(CMakePackage):
     # compiler, so the lookups below are safe.
     test_requires_compiler = True
 
-    def test_demo(self):
-        """Build and run an upstream demo against the installed library."""
-        cmake = self.spec["cmake"].command
-        demo = self.demo_name
-        source = join_path(self.test_suite.current_test_cache_dir, "cpp", "demo", demo)
-        build_dir = join_path(self.test_suite.test_dir_for_spec(self.spec), "demo-build")
+    def _demo_cmake_args(self, build_dir):
+        """CMake arguments to build the cached demo against the installed library."""
         args = self.installed_cmake_args(build_dir)
         # Spack leaves CC and CXX unset in a test context, so name the
         # compilers instead of letting CMake find them on PATH. The demos
@@ -209,10 +215,42 @@ class FenicsDolfinx(CMakePackage):
         args.append(self.define("CMAKE_CXX_COMPILER", self.spec["cxx"].package.cxx))
         # pkg-config is a build dependency, so it is not on PATH here.
         args.append(self.define("PKG_CONFIG_EXECUTABLE", self.spec["pkgconfig"].command.path))
-        with test_part(self, "test_demo_build", purpose=f"build the {demo} demo"):
+        return args
+
+    def _build_and_run_demo(self, build_name, args, part, description):
+        """Configure, build and run the cached upstream demo."""
+        cmake = self.spec["cmake"].command
+        demo = self.demo_name
+        source = join_path(self.test_suite.current_test_cache_dir, "cpp", "demo", demo)
+        build_dir = join_path(self.test_suite.test_dir_for_spec(self.spec), build_name)
+        args = self._demo_cmake_args(build_dir) + args
+        with test_part(self, f"{part}_build", purpose=f"build the {demo} demo{description}"):
             cmake("-S", source, "-B", build_dir, *args)
             cmake("--build", build_dir, "--parallel", str(make_jobs))
         suffix = ".exe" if self.spec.satisfies("platform=windows") else ""
         executable = join_path(build_dir, "demo_" + demo + suffix)
-        with test_part(self, "test_demo_run", purpose=f"run the {demo} demo"):
+        with test_part(self, f"{part}_run", purpose=f"run the {demo} demo{description}"):
             Executable(executable)()
+
+    def test_demo(self):
+        """Build and run an upstream demo against the installed library."""
+        self._build_and_run_demo("demo-build", [], "test_demo", "")
+
+    def test_demo_nvcc(self):
+        """Build the upstream demo as CUDA with nvcc, then run it."""
+        if not self.spec.satisfies("+nvcc-test"):
+            raise SkipTest("Package must be installed with +nvcc-test")
+        args = [
+            # Runs after the demo's project(): enables CUDA and hands the
+            # demo's C++ sources to nvcc. See the file for what it changes.
+            self.define("CMAKE_PROJECT_INCLUDE", join_path(self.package_dir, "nvcc-demo.cmake")),
+            self.define("CMAKE_CUDA_COMPILER", self.spec["cuda"].prefix.bin.nvcc),
+            # The host compiler the library was built with, so the demo and
+            # the library share a C++ ABI.
+            self.define("CMAKE_CUDA_HOST_COMPILER", self.spec["cxx"].package.cxx),
+            # The demo has no device code, but nvcc still parses every source
+            # in a device pass; one architecture is enough for that. 75 is
+            # the oldest CUDA 13 supports.
+            self.define("CMAKE_CUDA_ARCHITECTURES", "75"),
+        ]
+        self._build_and_run_demo("demo-nvcc-build", args, "test_demo_nvcc", " with nvcc")
