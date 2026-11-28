@@ -123,7 +123,7 @@ class FenicsDolfinx(CMakePackage):
             self.define("DOLFINX_ENABLE_KAHIP", "partitioners=kahip" in self.spec),
             self.define("DOLFINX_ENABLE_PARMETIS", "partitioners=parmetis" in self.spec),
             self.define("DOLFINX_ENABLE_SCOTCH", "partitioners=scotch" in self.spec),
-            self.define("DOLFINX_ENABLE_SUPERLU_DIST", "superlu-dist" in self.spec),
+            self.define_from_variant("DOLFINX_ENABLE_SUPERLU_DIST", "superlu-dist"),
         ]
 
     def installed_cmake_args(self, build_dir):
