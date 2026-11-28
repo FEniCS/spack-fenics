@@ -70,7 +70,7 @@ class FenicsDolfinx(CMakePackage):
 
     conflicts("~petsc", when="+slepc", msg="+slepc requires +petsc")
 
-    depends_on("cmake@3.26:", when="@0.11:", type=("build", "test"))
+    depends_on("cmake@3.26:", when="@main", type=("build", "test"))
     depends_on("cmake@3.21:", when="@0.9:", type=("build", "test"))
     depends_on("cmake@3.19:", when="@:0.8", type=("build", "test"))
     # Build-only: Spack 1.2.2 fails to solve this virtual with both build and

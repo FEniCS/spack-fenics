@@ -55,7 +55,7 @@ class PyFenicsDolfinx(PythonPackage):
     depends_on("c", type="build")
     depends_on("cxx", type="build")
 
-    depends_on("cmake@3.26:", when="@0.11:", type="build")
+    depends_on("cmake@3.26:", when="@main", type="build")
     depends_on("cmake@3.21:", when="@0.9:", type="build")
     depends_on("cmake@3.19:", when="@:0.8", type="build")
     depends_on("hdf5", type="build")
@@ -102,7 +102,7 @@ class PyFenicsDolfinx(PythonPackage):
 
     depends_on("py-cffi", type=("build", "run"))
 
-    depends_on("py-nanobind@2.9.2:", when="@0.11:", type="build")
+    depends_on("py-nanobind@2.9.2:", when="@main", type="build")
     depends_on("py-nanobind@2.5:", when="@0.10:", type="build")
     # 2.2, not 2: 2.0.0 and 2.1.0 build, then fail all 119 interpolation
     # tests with "incompatible function arguments". 2.2.0 is the oldest
@@ -116,8 +116,8 @@ class PyFenicsDolfinx(PythonPackage):
     depends_on("py-nanobind@:2.13", when="@0.9:0.11", type="build")
     # +pyproject removed in py-scikit-build-core version 1
     depends_on("py-scikit-build-core@1:", when="@main", type="build")
-    depends_on("py-scikit-build-core@0.11: +pyproject", when="@0.11:", type="build")
-    depends_on("py-scikit-build-core@0.10: +pyproject", when="@0.9:", type="build")
+    depends_on("py-scikit-build-core@0.11: +pyproject", when="@0.11", type="build")
+    depends_on("py-scikit-build-core@0.10: +pyproject", when="@0.9:0.11", type="build")
     depends_on("py-scikit-build-core@0.5: +pyproject", when="@0.8:0.9", type="build")
 
     depends_on("py-pytest", type="test")
