@@ -64,7 +64,6 @@ class PyFenicsDolfinx(PythonPackage):
     depends_on("python@3.11:", when="@0.11:", type=("build", "run"))
     depends_on("python@3.10:", when="@0.10:", type=("build", "run"))
     depends_on("python@3.9:", when="@0.8:", type=("build", "run"))
-    depends_on("python@3.8:3.10", when="@0.6", type=("build", "run"))
 
     for ver in ["main", "0.11.0.post0", "0.10.0.post4", "0.9.0", "0.8.0"]:
         depends_on(f"fenics-dolfinx@{ver}", when=f"@{ver}")
