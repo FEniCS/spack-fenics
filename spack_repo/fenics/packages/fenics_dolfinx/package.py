@@ -144,9 +144,7 @@ class FenicsDolfinx(CMakePackage):
             for arg in CMakeBuilder.std_args(self, generator=generator)
             if not arg.startswith(tuple(f"-D{name}:" for name in replaced))
         ]
-        # Set during a build only: Spack does not call
-        # flags_to_build_system_args in a test context, so a spec's cflags
-        # and cxxflags reach the install-time check but not the demo.
+        # Set by Spack during a build; test_demo sets it itself.
         args.extend(getattr(self, "cmake_flag_args", []))
         args.extend(self.define(name, value) for name, value in replaced.items())
         return args
@@ -199,6 +197,13 @@ class FenicsDolfinx(CMakePackage):
         demo = self.demo_name
         source = join_path(self.test_suite.current_test_cache_dir, "cpp", "demo", demo)
         build_dir = join_path(self.test_suite.test_dir_for_spec(self.spec), "demo-build")
+        # Test contexts do not initialize cmake_flag_args. Pass the spec's
+        # flags explicitly so ABI settings also reach the consumer build.
+        flags = {
+            name: self.spec.compiler_flags.get(name, [])
+            for name in self.spec.compiler_flags.valid_compiler_flags()
+        }
+        self.flags_to_build_system_args(flags)
         args = self.installed_cmake_args(build_dir)
         # Spack leaves CC and CXX unset in a test context, so name the
         # compilers instead of letting CMake find them on PATH. The demos
