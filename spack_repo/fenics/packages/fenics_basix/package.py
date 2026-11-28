@@ -27,6 +27,9 @@ class FenicsBasix(CMakePackage):
     with default_args(deprecated=True):
         version("0.8.0", sha256="b299af82daf8fa3e4845e17f202491fe71b313bf6ab64c767a5287190b3dd7fe")
 
+    # CUDA 13 nvcc rejects the layout_stride constraint in 0.10's mdspan.hpp.
+    # Fixed upstream in 0.11.
+    patch("mdspan.patch", when="@0.10")
     patch("installation-check-cxx20.patch", when="@0.9:0.11")
 
     variant(
