@@ -56,13 +56,13 @@ class PyFenicsBasix(PythonPackage):
     depends_on("python@3.11:", when="@0.11:", type=("build", "run"))
     depends_on("python@3.10:", when="@0.10:", type=("build", "run"))
     depends_on("python@3.9:", when="@0.8:", type=("build", "run"))
-    depends_on("py-numpy@2:", when="@:0.11", type=("build", "run"))
+    depends_on("py-numpy@2:", when="@0.11:", type=("build", "run"))
     depends_on("py-numpy@1.21:", type=("build", "run"))
     depends_on("py-nanobind@2.5:", when="@0.10:", type="build")
-    depends_on("py-nanobind@2:", when="@0.9:", type="build")
-    depends_on("py-nanobind@1.6.0:", when="@0.8:0.9", type="build")
+    depends_on("py-nanobind@2:", when="@0.9", type="build")
+    depends_on("py-nanobind@1.6.0:", when="@0.8", type="build")
     depends_on("py-scikit-build-core+pyproject@0.11:", when="@0.11:", type="build")
-    depends_on("py-scikit-build-core+pyproject@0.10:", when="@0.10:", type="build")
+    depends_on("py-scikit-build-core+pyproject@0.10:", when="@0.10", type="build")
     depends_on("py-scikit-build-core+pyproject@0.5.0:", when="@0.8:0.9", type="build")
 
     for ufl_ver, ver in [
