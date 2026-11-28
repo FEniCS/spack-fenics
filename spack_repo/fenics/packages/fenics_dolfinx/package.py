@@ -87,7 +87,6 @@ class FenicsDolfinx(CMakePackage):
     depends_on("spdlog", when="@0.9:")
 
     depends_on("petsc+mpi+shared", when="+petsc")
-    # +slepc requires +petsc (see the conflict above), which brings in PETSc.
     depends_on("slepc", when="+slepc")
 
     depends_on("adios2@2.8.1:", when="@0.9: +adios2")
