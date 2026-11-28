@@ -53,7 +53,6 @@ class FenicsBasix(CMakePackage):
 
     root_cmakelists_dir = "cpp"
 
-    # Required for compatibility of Cray HPE systems
     def cmake_args(self):
         return [
             "-DBLAS_LIBRARIES=" + self.spec["blas"].libs.joined(";"),
