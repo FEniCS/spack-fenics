@@ -106,10 +106,6 @@ class PyFenicsDolfinx(PythonPackage):
     depends_on("py-nanobind@2.5:", when="@0.10:", type="build")
     depends_on("py-nanobind@2.2:", when="@0.9:", type="build")
     depends_on("py-nanobind@1.8:1.9", when="@0.8", type="build")
-    # nanobind 2.14 tightened argument conversion, so every form built by
-    # 0.9-0.11 raises the same "incompatible function arguments" error.
-    # They are clean on 2.13.0. Released versions only: main is adapted
-    # and passes on 2.15.0.
     depends_on("py-nanobind@:2.13", when="@0.9:0.11", type="build")
     depends_on("py-scikit-build-core@1:", when="@main", type="build")
     depends_on("py-scikit-build-core@0.11: +pyproject", when="@0.11:", type="build")
