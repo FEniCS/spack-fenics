@@ -142,9 +142,8 @@ class FenicsDolfinx(CMakePackage):
             for arg in CMakeBuilder.std_args(self, generator=generator)
             if not arg.startswith(tuple(f"-D{name}:" for name in replaced))
         ]
-        # Set during a build only: Spack does not call
-        # flags_to_build_system_args in a test context, so a spec's cflags
-        # and cxxflags reach the install-time check but not the demo.
+        # Spec flags injected by Spack's compiler wrappers reach the
+        # install-time check but not the demo, which uses the real compilers.
         args.extend(getattr(self, "cmake_flag_args", []))
         args.extend(self.define(name, value) for name, value in replaced.items())
         return args
