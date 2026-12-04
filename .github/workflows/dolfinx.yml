@@ -67,7 +67,7 @@ jobs:
           - version: "0.11"
             spec: "build_type=Developer %%gcc@15 ^fenics-dolfinx+superlu-dist ^mpich"
             python-version: "3.12"
-          # Test the hdf5 variant
+          # hdf5 is only on main
           - version: "main"
             spec: "build_type=Developer ~hdf5 %%gcc@15 ^mpich"
             python-version: "3.14"
