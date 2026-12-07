@@ -67,6 +67,7 @@ class FenicsDolfinx(CMakePackage):
     variant("adios2", default=False, description="ADIOS2 support")
     variant("petsc", default=False, description="PETSc support")
     variant("superlu-dist", default=False, description="SuperLU_DIST support", when="@0.11:")
+    variant("hdf5", default=True, description="HDF5 support", when="@0.12:")
 
     conflicts("~petsc", when="+slepc", msg="+slepc requires +petsc")
 
@@ -79,7 +80,8 @@ class FenicsDolfinx(CMakePackage):
     depends_on("pkgconfig", type="build")
     depends_on("mpi")
     # HDF5Interface.cpp #if H5_VERSION_GE are not precise enough.
-    depends_on("hdf5+mpi@1.12:")
+    depends_on("hdf5+mpi@1.12:", when="@:0.11")
+    depends_on("hdf5+mpi@1.12:", when="@0.12: +hdf5")
     depends_on("boost@1.81:", when="@main")
     depends_on("boost@1.70:")
     depends_on("boost@1.70:+timer", when="@:0.9")
@@ -118,6 +120,7 @@ class FenicsDolfinx(CMakePackage):
             self.define_from_variant("DOLFINX_ENABLE_PETSC", "petsc"),
             self.define_from_variant("DOLFINX_ENABLE_SLEPC", "slepc"),
             self.define_from_variant("DOLFINX_ENABLE_ADIOS2", "adios2"),
+            self.define_from_variant("DOLFINX_ENABLE_HDF5", "hdf5"),
             self.define("DOLFINX_UFCX_PYTHON", False),
             self.define("DOLFINX_ENABLE_KAHIP", "partitioners=kahip" in self.spec),
             self.define("DOLFINX_ENABLE_PARMETIS", "partitioners=parmetis" in self.spec),
