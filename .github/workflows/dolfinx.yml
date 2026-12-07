@@ -29,6 +29,11 @@ jobs:
         # KaHIP is disabled: its upstream argtable dependency lacks <ctype.h>
         # and fails to build with GCC 15. Re-enable once argtable is fixed.
         spec: ["build_type=Developer %%c,cxx=clang@21 ^mpich", "build_type=Developer partitioners=parmetis,scotch +petsc +slepc +adios2 %%gcc@15 ^openmpi"]
+        include:
+          - version: "main"
+            spec: "build_type=Developer +superlu-dist %%gcc@15 ^openmpi"
+          - version: "0.11"
+            spec: "build_type=Developer +superlu-dist %%gcc@15 ^openmpi"
 
     steps:
       - uses: actions/checkout@v7
