@@ -138,7 +138,7 @@ The two kinds of recipe test have different scopes:
 | Package | Install-time tests (`--test=root`) | Stand-alone tests (`spack test run`) |
 | --- | --- | --- |
 | C++ Basix | Upstream CMake installation check | Build and run the create-and-tabulate demo |
-| C++ DOLFINx | C++ unit suite through CTest | Build and run the Poisson demo with PETSc, or interpolation/IO demo without PETSc; with `+nvcc-test`, also build and run that demo compiled by nvcc |
+| C++ DOLFINx | C++ unit suite through CTest | Build and run the Poisson demo with PETSc, or interpolation/IO demo without PETSc |
 | Python Basix | Upstream pytest suite | Run the create-and-tabulate demo |
 | Python DOLFINx | Upstream Python unit suite | Run the matrix-free Poisson demo |
 | Python FFCx | Upstream pytest suite | Compile the one-dimensional Poisson demo |
@@ -167,22 +167,14 @@ packages also inherit Spack's import checks.
 
 ### CUDA compilers
 
-The `nvcc-test` variant of `fenics-dolfinx` checks that a CUDA application can
-include and link the installed library. It changes nothing in the build; it
-adds a test dependency on `cuda`, and the stand-alone test builds the same
-upstream demo a second time with its C++ sources compiled by nvcc, then runs
-it. The demo's own `CMakeLists.txt` is used unchanged:
-`fenics_dolfinx/nvcc-demo.cmake` is injected with `CMAKE_PROJECT_INCLUDE` to
-enable CUDA and mark the sources as CUDA. It drops the demo's own GCC warning
-flags, which nvcc rejects, and keeps the flags the `dolfinx` target exports.
-The library's host compiler is nvcc's host compiler, so the two share an ABI.
-
-When a spec names `cuda@X.Y`, the `test-package` action installs that
-release's nvcc and CUDA runtime from NVIDIA's apt repository and registers
-them as a non-buildable Spack external, so a version mismatch fails
-concretization instead of downloading Spack's own toolkit. The runners have
-no GPU, so the test covers host code only: nvcc's host and device parses of
-the headers, linking, and a CPU run.
+The DOLFINx workflow checks that a CUDA application can include and link the
+installed C++ library. Jobs with a `cuda` matrix entry install that release's
+nvcc and CUDA runtime from NVIDIA's apt repository, then compile the
+interpolation/IO demo's `main.cpp` as CUDA against the installed library and
+run it. The library's host compiler is nvcc's host compiler, so the two share
+an ABI. The runners have no GPU, so the check covers host code only: nvcc's
+host and device parses of the headers, linking, and a CPU run. The recipes
+are unchanged; the check lives in the workflow.
 
 ## Developer notes
 

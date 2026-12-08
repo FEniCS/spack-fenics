@@ -64,31 +64,11 @@ runs:
         # Root inside the container, but not on a bare runner.
         sudo=$(command -v sudo || true)
         $sudo apt-get -y update
-        # A spec naming cuda@X.Y gets that release's nvcc from NVIDIA's
-        # repository; the Find CUDA step registers it with Spack.
-        cuda=$(printf '%s\n' "$SPEC" | grep -oE 'cuda@[0-9]+\.[0-9]+' | head -n 1 | cut -d@ -f2)
-        case "$cuda" in
-          "") curl="" ;;
-          *) curl="curl" ;;
-        esac
         # Drops 65 of 174 packages, none of them build inputs: spack builds
         # its own make, curl, libffi and so on.
         $sudo apt-get install -y --no-install-recommends \
           file bzip2 ca-certificates g++ gcc gfortran git gzip lsb-release \
-          patch python3 tar unzip xz-utils zstd $compilers $curl
-        if [ -n "$cuda" ]; then
-          . /etc/os-release
-          arch=$(uname -m)
-          [ "$arch" = aarch64 ] && arch=sbsa
-          repo="https://developer.download.nvidia.com/compute/cuda/repos/ubuntu$(echo "$VERSION_ID" | tr -d .)/$arch"
-          curl -fsSL -o /tmp/cuda-keyring.deb "$repo/cuda-keyring_1.1-1_all.deb"
-          $sudo dpkg -i /tmp/cuda-keyring.deb
-          $sudo apt-get -y update
-          # The compiler and runtime only: nvcc links CUDA programs against
-          # libcudart, and the full toolkit adds gigabytes nothing uses.
-          v=$(echo "$cuda" | tr . -)
-          $sudo apt-get install -y --no-install-recommends "cuda-nvcc-$v" "cuda-cudart-dev-$v"
-        fi
+          patch python3 tar unzip xz-utils zstd $compilers
         $sudo rm -rf /var/lib/apt/lists/*
 
     - name: Set up spack
@@ -144,18 +124,6 @@ runs:
     - name: Compiler find
       shell: spack-bash {0}
       run: spack compiler find
-
-    # Not buildable: a version mismatch then fails concretization rather
-    # than downloading Spack's own multi-gigabyte toolkit. nvcc is off PATH,
-    # so name each installed toolkit's bin directory.
-    - name: Find CUDA
-      shell: spack-bash {0}
-      run: |
-        for bin in /usr/local/cuda-*/bin; do
-          if [ -x "$bin/nvcc" ]; then
-            PATH="$bin:$PATH" spack external find --not-buildable cuda
-          fi
-        done
 
     # Spec and env path arrive as variables: GitHub substitutes ${{ }}
     # before bash parses the line, so a metacharacter in a spec would run.
