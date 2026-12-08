@@ -54,7 +54,7 @@ class FenicsDolfinx(CMakePackage):
     depends_on("c", type="build")  # HDF5 dependency requires C in CMake config
     depends_on("cxx", type="build")
 
-    conflicts("%gcc@:12", when="@0.10:")
+    conflicts("%gcc@:12", when="@0.10:", msg="fenics-dolfinx@0.10: requires GCC 13 or newer")
 
     # Graph partitioner dependencies
     depends_on("kahip@3.12:", when="partitioners=kahip")
@@ -67,6 +67,7 @@ class FenicsDolfinx(CMakePackage):
     variant("adios2", default=False, description="ADIOS2 support")
     variant("petsc", default=False, description="PETSc support")
     variant("superlu-dist", default=False, description="SuperLU_DIST support", when="@0.11:")
+    variant("hdf5", default=True, description="HDF5 support", when="@0.12:")
     # Test-only: the library is built as usual. The variant adds a CUDA
     # test dependency so the stand-alone test can also build the demo with
     # nvcc, as a CUDA application including the DOLFINx headers would.
@@ -80,7 +81,7 @@ class FenicsDolfinx(CMakePackage):
 
     conflicts("~petsc", when="+slepc", msg="+slepc requires +petsc")
 
-    depends_on("cmake@3.26:", when="@0.11:", type=("build", "test"))
+    depends_on("cmake@3.26:", when="@main", type=("build", "test"))
     depends_on("cmake@3.21:", when="@0.9:", type=("build", "test"))
     depends_on("cmake@3.19:", when="@:0.8", type=("build", "test"))
     # Build-only: Spack 1.2.2 fails to solve this virtual with both build and
@@ -89,7 +90,8 @@ class FenicsDolfinx(CMakePackage):
     depends_on("pkgconfig", type="build")
     depends_on("mpi")
     # HDF5Interface.cpp #if H5_VERSION_GE are not precise enough.
-    depends_on("hdf5+mpi@1.12:")
+    depends_on("hdf5+mpi@1.12:", when="@:0.11")
+    depends_on("hdf5+mpi@1.12:", when="@0.12: +hdf5")
     depends_on("boost@1.81:", when="@main")
     depends_on("boost@1.70:")
     depends_on("boost@1.70:+timer", when="@:0.9")
@@ -97,9 +99,7 @@ class FenicsDolfinx(CMakePackage):
     depends_on("spdlog", when="@0.9:")
 
     depends_on("petsc+mpi+shared", when="+petsc")
-    with when("+slepc"):
-        depends_on("petsc+mpi+shared")
-        depends_on("slepc")
+    depends_on("slepc", when="+slepc")
 
     depends_on("adios2@2.8.1:", when="@0.9: +adios2")
     depends_on("adios2@:2.10", when="@:0.9 +adios2")
@@ -129,11 +129,12 @@ class FenicsDolfinx(CMakePackage):
             self.define_from_variant("DOLFINX_ENABLE_PETSC", "petsc"),
             self.define_from_variant("DOLFINX_ENABLE_SLEPC", "slepc"),
             self.define_from_variant("DOLFINX_ENABLE_ADIOS2", "adios2"),
+            self.define_from_variant("DOLFINX_ENABLE_HDF5", "hdf5"),
             self.define("DOLFINX_UFCX_PYTHON", False),
             self.define("DOLFINX_ENABLE_KAHIP", "partitioners=kahip" in self.spec),
             self.define("DOLFINX_ENABLE_PARMETIS", "partitioners=parmetis" in self.spec),
             self.define("DOLFINX_ENABLE_SCOTCH", "partitioners=scotch" in self.spec),
-            self.define("DOLFINX_ENABLE_SUPERLU_DIST", "superlu-dist" in self.spec),
+            self.define_from_variant("DOLFINX_ENABLE_SUPERLU_DIST", "superlu-dist"),
         ]
 
     def installed_cmake_args(self, build_dir):

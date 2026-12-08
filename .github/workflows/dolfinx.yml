@@ -29,10 +29,13 @@ jobs:
         # KaHIP is disabled: its upstream argtable dependency lacks <ctype.h>
         # and fails to build with GCC 15. Re-enable once argtable is fixed.
         spec: ["build_type=Developer %%c,cxx=clang@21 ^mpich", "build_type=Developer partitioners=parmetis,scotch +petsc +slepc +adios2 %%gcc@15 ^openmpi"]
+        include:
+          # hdf5 is only on main
+          - version: "main"
+            spec: "build_type=Developer ~hdf5 %%gcc@15 ^mpich"
         # Build the demo with nvcc as a CUDA consumer would (no GPU on the
         # runners, so host code only). Stand-alone tests only: the unit
         # suite is the same as in the GCC jobs above.
-        include:
           - version: "main"
             spec: "+nvcc-test %%gcc@15 ^mpich ^cuda@13.5"
             test-mode: dependencies
@@ -73,6 +76,10 @@ jobs:
           - version: "0.11"
             spec: "build_type=Developer %%gcc@15 ^fenics-dolfinx+superlu-dist ^mpich"
             python-version: "3.12"
+          # hdf5 is only on main
+          - version: "main"
+            spec: "build_type=Developer ~hdf5 %%gcc@15 ^mpich"
+            python-version: "3.14"
 
     steps:
       - uses: actions/checkout@v7

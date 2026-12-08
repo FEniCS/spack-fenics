@@ -47,6 +47,7 @@ class PyFenicsDolfinx(PythonPackage):
 
     variant("petsc4py", default=False, description="petsc4py support")
     variant("slepc4py", default=False, description="slepc4py support")
+    variant("hdf5", default=True, description="HDF5 support", when="@0.12:")
 
     # py-fenics-dolfinx does not require a C compiler, but does depend
     # on DOLFINXConfig.cmake which in turn includes hdf5-config.cmake.
@@ -55,19 +56,21 @@ class PyFenicsDolfinx(PythonPackage):
     depends_on("c", type="build")
     depends_on("cxx", type="build")
 
-    depends_on("cmake@3.26:", when="@0.11:", type="build")
+    depends_on("cmake@3.26:", when="@main", type="build")
     depends_on("cmake@3.21:", when="@0.9:", type="build")
     depends_on("cmake@3.19:", when="@:0.8", type="build")
-    depends_on("hdf5", type="build")
+    depends_on("hdf5", type="build", when="@:0.11")
+    depends_on("hdf5", type="build", when="@0.12: +hdf5")
     depends_on("pkgconfig", type="build")
 
     depends_on("python@3.11:", when="@0.11:", type=("build", "run"))
     depends_on("python@3.10:", when="@0.10:", type=("build", "run"))
     depends_on("python@3.9:", when="@0.8:", type=("build", "run"))
-    depends_on("python@3.8:3.10", when="@0.6", type=("build", "run"))
 
     for ver in ["main", "0.11.0.post0", "0.10.0.post4", "0.9.0", "0.8.0"]:
         depends_on(f"fenics-dolfinx@{ver}", when=f"@{ver}")
+    depends_on("fenics-dolfinx +hdf5", when="@0.12: +hdf5")
+    depends_on("fenics-dolfinx ~hdf5", when="@0.12: ~hdf5")
 
     for ver in ["main", "0.11", "0.10", "0.9", "0.8"]:
         depends_on(f"fenics-basix@{ver}", type=("build", "link"), when=f"@{ver}")
@@ -102,23 +105,14 @@ class PyFenicsDolfinx(PythonPackage):
 
     depends_on("py-cffi", type=("build", "run"))
 
-    depends_on("py-nanobind@2.9.2:", when="@0.11:", type="build")
-    depends_on("py-nanobind@2.5:", when="@0.10:", type="build")
-    # 2.2, not 2: 2.0.0 and 2.1.0 build, then fail all 119 interpolation
-    # tests with "incompatible function arguments". 2.2.0 is the oldest
-    # that passes (there is no 2.3.0).
-    depends_on("py-nanobind@2.2:", when="@0.9:", type="build")
+    depends_on("py-nanobind@2.9.2:", when="@main", type="build")
+    depends_on("py-nanobind@2.5:2.13", when="@0.10:0.11", type="build")
+    depends_on("py-nanobind@2.2:2.13", when="@0.9", type="build")
     depends_on("py-nanobind@1.8:1.9", when="@0.8", type="build")
-    # nanobind 2.14 tightened argument conversion, so every form built by
-    # 0.9-0.11 raises the same "incompatible function arguments" error.
-    # They are clean on 2.13.0. Released versions only: main is adapted
-    # and passes on 2.15.0.
-    depends_on("py-nanobind@:2.13", when="@0.9:0.11", type="build")
-    # +pyproject removed in py-scikit-build-core version 1
     depends_on("py-scikit-build-core@1:", when="@main", type="build")
-    depends_on("py-scikit-build-core@0.11: +pyproject", when="@0.11:", type="build")
-    depends_on("py-scikit-build-core@0.10: +pyproject", when="@0.9:", type="build")
-    depends_on("py-scikit-build-core@0.5: +pyproject", when="@0.8:0.9", type="build")
+    depends_on("py-scikit-build-core@0.11: +pyproject", when="@0.11", type="build")
+    depends_on("py-scikit-build-core@0.10: +pyproject", when="@0.9:0.10", type="build")
+    depends_on("py-scikit-build-core@0.5: +pyproject", when="@0.8", type="build")
 
     depends_on("py-pytest", type="test")
     # Older releases define both pytest TOML tables, which pytest 9 rejects.
@@ -167,6 +161,8 @@ class PyFenicsDolfinx(PythonPackage):
             markers.append("not petsc4py")
         if self.spec.satisfies("@0.9: ^fenics-dolfinx~adios2"):
             markers.append("not adios2")
+        if self.spec.satisfies("@0.12: ~hdf5"):
+            markers.append("not hdf5")
         if markers:
             args.extend(["-m", " and ".join(markers)])
 
