@@ -115,13 +115,6 @@ class FenicsBasix(CMakePackage):
             self.test_suite.current_test_cache_dir, "demo", "cpp", "demo_create_and_tabulate"
         )
         build_dir = join_path(self.test_suite.test_dir_for_spec(self.spec), "demo-build")
-        # Test contexts do not initialize cmake_flag_args. Pass the spec's
-        # flags explicitly so ABI settings also reach the consumer build.
-        flags = {
-            name: self.spec.compiler_flags.get(name, [])
-            for name in self.spec.compiler_flags.valid_compiler_flags()
-        }
-        self.flags_to_build_system_args(flags)
         args = self.installed_cmake_args(build_dir)
         # Spack leaves CXX unset in test contexts; select the spec's compiler.
         args.append(self.define("CMAKE_CXX_COMPILER", self.spec["cxx"].package.cxx))
