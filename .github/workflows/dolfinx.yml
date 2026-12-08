@@ -33,17 +33,100 @@ jobs:
           # hdf5 is only on main
           - version: "main"
             spec: "build_type=Developer ~hdf5 %%gcc@15 ^mpich"
+          # Also build a demo with nvcc, as a CUDA application including
+          # DOLFINx would (see the nvcc steps below). Stand-alone tests only:
+          # the unit suite is the same as in the GCC jobs above.
+          - version: "main"
+            spec: "%%gcc@15 ^mpich"
+            cuda: "13.5"
+            test-mode: dependencies
+          - version: "0.11"
+            spec: "%%gcc@15 ^mpich"
+            cuda: "13.5"
+            test-mode: dependencies
 
     steps:
       - uses: actions/checkout@v7
         with:
           path: spack-fenics
       - uses: ./spack-fenics/.github/actions/test-package
+        id: dolfinx
         with:
           registry-token: ${{ secrets.GITHUB_TOKEN }}
           spec: fenics-dolfinx@${{ matrix.version }} ${{ matrix.spec }}
           # The 0.8 full suites remain excluded; standalone demos still run.
-          test-mode: ${{ matrix.version == '0.8' && 'dependencies' || 'root' }}
+          test-mode: ${{ matrix.test-mode || (matrix.version == '0.8' && 'dependencies' || 'root') }}
+
+      # nvcc and the CUDA runtime only, from NVIDIA's apt repository: the
+      # full toolkit adds gigabytes nothing uses.
+      - name: Install nvcc
+        if: ${{ matrix.cuda }}
+        shell: sh
+        env:
+          CUDA_VERSION: ${{ matrix.cuda }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          . /etc/os-release
+          arch=$(uname -m)
+          [ "$arch" = aarch64 ] && arch=sbsa
+          repo="https://developer.download.nvidia.com/compute/cuda/repos/ubuntu$(echo "$VERSION_ID" | tr -d .)/$arch"
+          apt-get -y update
+          apt-get install -y --no-install-recommends curl
+          curl -fsSL -o /tmp/cuda-keyring.deb "$repo/cuda-keyring_1.1-1_all.deb"
+          dpkg -i /tmp/cuda-keyring.deb
+          apt-get -y update
+          v=$(echo "$CUDA_VERSION" | tr . -)
+          apt-get install -y --no-install-recommends "cuda-nvcc-$v" "cuda-cudart-dev-$v"
+          rm -rf /var/lib/apt/lists/*
+
+      # Compile the interpolation-io demo's main.cpp as CUDA against the
+      # installed library, then run it. The runners have no GPU, so this
+      # covers host code only: nvcc's host and device parses of the DOLFINx
+      # and Basix headers, linking, and a CPU run. The demo source is the
+      # copy the recipe caches for its stand-alone test.
+      - name: Build demo with nvcc
+        if: ${{ matrix.cuda }}
+        shell: spack-bash {0}
+        env:
+          ENV_DIR: ${{ steps.dolfinx.outputs.env-path }}
+          CUDA_VERSION: ${{ matrix.cuda }}
+        run: |
+          set -e
+          prefix=$(spack -e "$ENV_DIR" location -i fenics-dolfinx)
+          src="$prefix/.spack/test/cpp/demo/interpolation-io/main.cpp"
+          [ -f "$src" ] || { echo "::error::Demo source not found: $src"; exit 1; }
+          # nvcc's host compiler is the one the library was built with, so
+          # the two share a C++ ABI.
+          read -r cc cxx <<<"$(spack -e "$ENV_DIR" python -c 'import spack.environment as ev; r = ev.active_environment().concrete_roots()[0]; print(r["c"].package.cc, r["cxx"].package.cxx)')"
+          # cmake and gmake are test dependencies; loading DOLFINx puts its
+          # dependencies on CMAKE_PREFIX_PATH and mpicc on PATH.
+          eval "$(spack -e "$ENV_DIR" load --sh fenics-dolfinx cmake gmake)"
+          work=$(mktemp -d)
+          cp "$src" "$work/main.cpp"
+          cat > "$work/CMakeLists.txt" <<'EOF'
+          cmake_minimum_required(VERSION 3.21)
+          project(demo_nvcc LANGUAGES C CXX CUDA)
+          find_package(DOLFINX REQUIRED)
+          add_executable(demo_nvcc main.cpp)
+          set_source_files_properties(main.cpp PROPERTIES LANGUAGE CUDA)
+          # 0.11 exports 'dolfinx'; later releases 'dolfinx::dolfinx'.
+          if(TARGET dolfinx::dolfinx)
+            target_link_libraries(demo_nvcc PRIVATE dolfinx::dolfinx)
+          else()
+            target_link_libraries(demo_nvcc PRIVATE dolfinx)
+          endif()
+          EOF
+          # The demo has no device code, but nvcc still parses every source
+          # in a device pass; one architecture is enough for that. 75 is the
+          # oldest CUDA 13 supports.
+          cmake -S "$work" -B "$work/build" \
+            -DCMAKE_C_COMPILER="$cc" -DCMAKE_CXX_COMPILER="$cxx" \
+            -DCMAKE_CUDA_COMPILER="/usr/local/cuda-$CUDA_VERSION/bin/nvcc" \
+            -DCMAKE_CUDA_HOST_COMPILER="$cxx" \
+            -DCMAKE_CUDA_STANDARD=20 -DCMAKE_CUDA_STANDARD_REQUIRED=ON \
+            -DCMAKE_CUDA_EXTENSIONS=OFF -DCMAKE_CUDA_ARCHITECTURES=75
+          cmake --build "$work/build" --parallel "$(nproc)"
+          "$work/build/demo_nvcc"
 
   py-fenics-dolfinx:
     runs-on: ubuntu-26.04

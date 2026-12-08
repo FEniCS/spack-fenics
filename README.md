@@ -165,6 +165,17 @@ tests run against an installed package with no source or build directory left.
 No custom smoke-test programs are maintained in this repository. Python
 packages also inherit Spack's import checks.
 
+### CUDA compilers
+
+The DOLFINx workflow checks that a CUDA application can include and link the
+installed C++ library. Jobs with a `cuda` matrix entry install that release's
+nvcc and CUDA runtime from NVIDIA's apt repository, then compile the
+interpolation/IO demo's `main.cpp` as CUDA against the installed library and
+run it. The library's host compiler is nvcc's host compiler, so the two share
+an ABI. The runners have no GPU, so the check covers host code only: nvcc's
+host and device parses of the headers, linking, and a CPU run. The recipes
+are unchanged; the check lives in the workflow.
+
 ## Developer notes
 
 Diffing against an upstream `builtin` package set:
