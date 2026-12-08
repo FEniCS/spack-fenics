@@ -30,9 +30,10 @@ jobs:
         # and fails to build with GCC 15. Re-enable once argtable is fixed.
         spec: ["build_type=Developer %%c,cxx=clang@21 ^mpich", "build_type=Developer partitioners=parmetis,scotch +petsc +slepc +adios2 %%gcc@15 ^openmpi"]
         include:
-          # hdf5 is only on main
           - version: "main"
-            spec: "build_type=Developer ~hdf5 %%gcc@15 ^mpich"
+            spec: "build_type=Developer ~hdf5 +superlu-dist %%gcc@15 ^mpich"
+          - version: "0.11"
+            spec: "build_type=Developer +superlu-dist %%gcc@15 ^openmpi"
 
     steps:
       - uses: actions/checkout@v7

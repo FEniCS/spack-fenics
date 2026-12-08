@@ -96,6 +96,7 @@ class FenicsDolfinx(CMakePackage):
     depends_on("adios2+mpi", when="+adios2")
 
     depends_on("superlu-dist", when="@0.11: +superlu-dist")
+    depends_on("superlu-dist@9.3.2:+parmetis", when="@main +superlu-dist")
 
     for ver in ("main", "0.11", "0.10", "0.9", "0.8"):
         depends_on(f"fenics-ufcx@{ver}", when=f"@{ver}")
