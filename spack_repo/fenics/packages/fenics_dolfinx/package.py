@@ -67,7 +67,8 @@ class FenicsDolfinx(CMakePackage):
     variant("adios2", default=False, description="ADIOS2 support")
     variant("petsc", default=False, description="PETSc support")
     variant("superlu-dist", default=False, description="SuperLU_DIST support", when="@0.11:")
-    variant("hdf5", default=True, description="HDF5 support", when="@0.12:")
+    # HDF5 is optional in 0.12 only
+    variant("hdf5", default=True, description="HDF5 support", when="@0.12")
 
     conflicts("~petsc", when="+slepc", msg="+slepc requires +petsc")
 
@@ -81,7 +82,8 @@ class FenicsDolfinx(CMakePackage):
     depends_on("mpi")
     # HDF5Interface.cpp #if H5_VERSION_GE are not precise enough.
     depends_on("hdf5+mpi@1.12:", when="@:0.11")
-    depends_on("hdf5+mpi@1.12:", when="@0.12: +hdf5")
+    depends_on("hdf5+mpi@1.12:", when="@0.12 +hdf5")
+    depends_on("hdf5+mpi@1.12:", when="@0.13:")
     depends_on("boost@1.81:", when="@main")
     depends_on("boost@1.70:")
     depends_on("boost@1.70:+timer", when="@:0.9")
